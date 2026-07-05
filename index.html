@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-RESEARCH ASSISSTANT</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  
+  <!-- External Libraries -->
+  <!-- jsPDF for exporting DOM to vector-text PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PDF.js for client-side PDF text extraction in drag-and-drop -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #060913;
+      --bg-panel: #0d111f;
+      --bg-card: #141a2e;
+      --bg-input: #1a223c;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-color-hover: rgba(255, 255, 255, 0.16);
+      --accent-purple: #8b5cf6;
+      --accent-pink: #d946ef;
+      --accent-blue: #3b82f6;
+      --accent-glow: rgba(139, 92, 246, 0.3);
+      --accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #55607c;
+      --success: #10b981;
+      --error: #ef4444;
+      --sidebar-width: 290px;
+      --transition-speed: 0.25s;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-panel);
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-color-hover);
+    }
+
+    /* Layout structure */
+    .app-container {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Sidebar - History Panel */
+    .sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: transform var(--transition-speed) ease;
+      z-index: 100;
+    }
+
+    .sidebar-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .clear-history-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .clear-history-btn:hover {
+      border-color: var(--error);
+      color: var(--error);
+      background: rgba(239, 68, 68, 0.05);
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .history-empty {
+      color: var(--text-muted);
+      text-align: center;
+      font-size: 0.85rem;
+      margin-top: 3rem;
+      font-style: italic;
+    }
+
+    .history-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      text-align: left;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent-purple);
+      transform: translateY(-1px);
+    }
+
+    .history-item.active {
+      border-color: var(--accent-pink);
+      background: rgba(217, 70, 239, 0.04);
+      box-shadow: inset 0 0 10px rgba(217, 70, 239, 0.05);
+    }
+
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.65rem;
+    }
+
+    .history-badge {
+      background: rgba(139, 92, 246, 0.12);
+      color: var(--accent-purple);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .history-badge.compare {
+      background: rgba(217, 70, 239, 0.12);
+      color: var(--accent-pink);
+    }
+
+    .history-time {
+      color: var(--text-muted);
+    }
+
+    .history-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Content Area */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-y: auto;
+      padding: 2rem 3rem;
+      position: relative;
+    }
+
+    /* Mobile Sidebar Toggle Button */
+    .menu-toggle {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.5rem 0.65rem;
+      border-radius: 6px;
+      cursor: pointer;
+      position: absolute;
+      left: 1rem;
+      top: 1rem;
+      z-index: 101;
+    }
+
+    /* Header Block */
+    .app-header {
+      position: relative;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto 1.5rem auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(to right, #ffffff, #a3a8b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 40px rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .app-title:hover {
+      opacity: 0.95;
+    }
+
+    /* Mode Switcher Block */
+    .mode-switcher-container {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.5rem;
+      height: 35px;
+    }
+
+    .mode-switcher {
+      display: none;
+    }
+
+    .switcher-box {
+      background: rgba(20, 26, 46, 0.8);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.45rem 1rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-pink);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .switcher-box:hover {
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 15px rgba(217, 70, 239, 0.15);
+      transform: translateY(-1px);
+    }
+
+    /* Views Layout */
+    .view-panel {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* PAGE 1: HOME VIEW */
+    .view-home {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      flex-grow: 1;
+      padding: 2rem 0;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .home-prompt {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      font-weight: 500;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .choice-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+      position: relative;
+    }
+
+    .choice-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, rgba(139, 92, 246, 0.06) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .choice-card.compare-card::before {
+      background: radial-gradient(circle at center, rgba(217, 70, 239, 0.06) 0%, transparent 70%);
+    }
+
+    .choice-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--accent-purple);
+      box-shadow: 0 12px 30px rgba(139, 92, 246, 0.08), 0 0 1px rgba(139, 92, 246, 0.4);
+    }
+
+    .choice-card.compare-card:hover {
+      border-color: var(--accent-pink);
+      box-shadow: 0 12px 30px rgba(217, 70, 239, 0.08), 0 0 1px rgba(217, 70, 239, 0.4);
+    }
+
+    .choice-card:hover::before {
+      opacity: 1;
+    }
+
+    .choice-icon {
+      font-size: 3rem;
+      line-height: 1;
+    }
+
+    .choice-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .choice-desc {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    /* PAGE 2: SPLIT LAYOUT */
+    .view-research,
+    .view-compare {
+      display: none;
+      width: 100%;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 2rem;
+      align-items: start;
+      width: 100%;
+    }
+
+    /* Left Control Panel */
+    .control-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+      position: sticky;
+      top: 2rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .field-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .text-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--accent-purple);
+    }
+
+    /* Tabs */
+    .reference-header-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 0.25rem;
+    }
+
+    .ref-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.5rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .ref-tab.active {
+      color: var(--accent-purple);
+      border-bottom: 2px solid var(--accent-purple);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-color);
+      border-radius: 8px;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      background: rgba(20, 26, 46, 0.4);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent-purple);
+      background: rgba(139, 92, 246, 0.04);
+    }
+
+    .dropzone-icon {
+      font-size: 1.5rem;
+      color: var(--accent-purple);
+    }
+
+    .dropzone-text {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .dropzone-hint {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .paste-textarea {
+      width: 100%;
+      height: 110px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem;
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      font-family: inherit;
+      resize: none;
+      transition: all 0.2s ease;
+    }
+
+    .paste-textarea:focus {
+      outline: none;
+      border-color: var(--accent-purple);
+    }
+
+    /* Reference Preview */
+    .reference-preview {
+      display: none;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preview-info {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--text-primary);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .remove-file-btn {
+      background: transparent;
+      border: none;
+      color: var(--error);
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn-generate {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.85rem 1.5rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+    }
+
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35);
+    }
+
+    .btn-generate:disabled {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    .btn-generate:disabled .spinner {
+      display: inline-block;
+    }
+
+    /* Right Output Columns */
+    .output-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      min-height: 500px;
+    }
+
+    /* Placeholder card when empty */
+    .output-placeholder {
+      border: 2px dashed var(--border-color);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 6rem 2rem;
+      text-align: center;
+      background: rgba(13, 17, 31, 0.3);
+      height: 100%;
+    }
+
+    .placeholder-icon {
+      font-size: 3rem;
+      color: var(--text-muted);
+    }
+
+    .placeholder-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .placeholder-desc {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    /* Results Dashboard */
+    .output-section {
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .output-card-container {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .output-header-block {
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .output-report-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--accent-pink);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+    }
+
+    .output-report-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Research view boxes */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+
+    .analysis-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .analysis-box:hover {
+      border-color: var(--border-color-hover);
+    }
+
+    .analysis-box.insights-box { border-left: 4px solid var(--accent-purple); }
+    .analysis-box.risks-box { border-left: 4px solid var(--error); }
+    .analysis-box.opportunities-box { border-left: 4px solid var(--success); }
+    .analysis-box.recommendation-box { 
+      grid-column: span 2;
+      border-left: 4px solid var(--accent-pink);
+      background: linear-gradient(90deg, rgba(217, 70, 239, 0.03) 0%, transparent 100%);
+    }
+
+    .box-header {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .insights-box .box-header { color: var(--accent-purple); }
+    .risks-box .box-header { color: var(--error); }
+    .opportunities-box .box-header { color: var(--success); }
+    .recommendation-box .box-header { color: var(--accent-pink); }
+
+    .points-list {
+      list-style-type: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .point-item {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      position: relative;
+      padding-left: 1.25rem;
+    }
+
+    .point-item::before {
+      content: "▪";
+      position: absolute;
+      left: 0.2rem;
+      top: 0.05rem;
+      font-size: 0.85rem;
+    }
+
+    .insights-box .point-item::before { color: var(--accent-purple); }
+    .risks-box .point-item::before { color: var(--error); }
+    .opportunities-box .point-item::before { color: var(--success); }
+    .recommendation-box .point-item::before { color: var(--accent-pink); }
+
+    /* --- COMPARISON TABLE STYLING --- */
+    .comparison-table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      margin-top: 0.5rem;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    .comparison-table th, 
+    .comparison-table td {
+      padding: 1.2rem;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: top;
+    }
+
+    .comparison-table th {
+      background-color: rgba(20, 26, 46, 0.8);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      text-transform: uppercase;
+    }
+
+    .comparison-table th:first-child {
+      color: var(--accent-pink);
+      width: 160px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .comparison-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .criteria-cell {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .table-points-list {
+      list-style-type: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0;
+    }
+
+    .table-points-list .point-item {
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      position: relative;
+      padding-left: 1rem;
+    }
+
+    .table-points-list .point-item::before {
+      content: "▪";
+      position: absolute;
+      left: 0;
+      top: 0.05rem;
+      color: var(--accent-purple);
+    }
+
+    /* Colors inside table cells based on row hierarchy */
+    .comparison-table tr:nth-child(2) .table-points-list .point-item::before { color: var(--error); }
+    .comparison-table tr:nth-child(3) .table-points-list .point-item::before { color: var(--success); }
+    .table-points-list.recommendation-list .point-item::before { color: var(--accent-pink); }
+
+    /* Special Vibrant Export PDF Box */
+    .btn-export {
+      background: transparent;
+      border: 2px solid var(--accent-pink);
+      color: var(--accent-pink);
+      border-radius: 8px;
+      padding: 0.85rem 2rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 15px rgba(217, 70, 239, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      align-self: flex-end;
+    }
+
+    .btn-export:hover {
+      background: var(--accent-pink);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(217, 70, 239, 0.3);
+    }
+
+    /* Error Message Panel */
+    .error-panel {
+      display: none;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.16);
+      border-radius: 8px;
+      padding: 1.25rem;
+      color: var(--error);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    .error-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .error-tips {
+      margin-top: 0.5rem;
+      padding-left: 1.2rem;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Responsive Mobile & Tablet Layouts */
+    @media (max-width: 1024px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .control-panel {
+        position: static;
+      }
+
+      .output-placeholder {
+        padding: 4rem 2rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app-container {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        width: 270px;
+        box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .menu-toggle {
+        display: block;
+      }
+
+      .main-content {
+        padding: 4.5rem 1.5rem 2rem 1.5rem;
+      }
+
+      .app-title {
+        font-size: 1.7rem;
+      }
+
+      .choice-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .analysis-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .analysis-box.recommendation-box {
+        grid-column: span 1;
+      }
+
+      .btn-export {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Menu toggle for mobile -->
+  <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation history">
+    <span style="font-size: 1.25rem;">☰</span>
+  </button>
+
+  <div class="app-container">
+    
+    <!-- Left Panel: History Drawer -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2 class="sidebar-title">Research History</h2>
+        <button class="clear-history-btn" id="clearHistoryBtn" title="Clear all history">Clear</button>
+      </div>
+      
+      <div class="history-list" id="historyList">
+        <div class="history-empty">No previous research</div>
+      </div>
+    </aside>
+
+    <!-- Main Section -->
+    <main class="main-content">
+      
+      <!-- Top Center Title -->
+      <header class="app-header">
+        <h1 class="app-title" id="logoTitle">AI-RESEARCH ASSISSTANT</h1>
+        
+        <!-- Switcher placement below main title in the right end -->
+        <div class="mode-switcher-container">
+          <div class="mode-switcher" id="modeSwitcher">
+            <div class="switcher-box" id="modeSwitcherBtn">
+              <span>Compare</span> ➔
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Views Panel -->
+      <section class="view-panel">
+        
+        <!-- PAGE 1: HOME VIEW -->
+        <div class="view-home" id="viewHome">
+          <p class="home-prompt">Select an analytical workflow to begin your research:</p>
+          <div class="choice-grid">
+            <div class="choice-card research-card" id="choiceResearch">
+              <span class="choice-icon">🔍</span>
+              <h3 class="choice-title">Research Topic</h3>
+              <p class="choice-desc">Deeply analyze a single concept, technology, or sector with instant structured insights.</p>
+            </div>
+            <div class="choice-card compare-card" id="choiceCompare">
+              <span class="choice-icon">⚖️</span>
+              <h3 class="choice-title">Compare Topics</h3>
+              <p class="choice-desc">Evaluate the trade-offs, strengths, and risks between two different subjects side-by-side.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 2: RESEARCH VIEW -->
+        <div class="view-research" id="viewResearch">
+          <div class="page-grid">
+            
+            <!-- Left Control Panel -->
+            <div class="control-panel">
+              <div class="form-group">
+                <label for="researchTopic" class="field-title">Enter topic to research</label>
+                <input type="text" id="researchTopic" class="text-input" placeholder="e.g. Solid State Batteries, Generative AI...">
+              </div>
+
+              <!-- Drag & Drop Tabbed system -->
+              <div class="form-group">
+                <label class="field-title">Reference context (Optional)</label>
+                <div class="reference-header-tabs">
+                  <button class="ref-tab active" id="researchTabFileBtn" type="button">Upload File</button>
+                  <button class="ref-tab" id="researchTabPasteBtn" type="button">Paste Text</button>
+                </div>
+                
+                <!-- File upload tab -->
+                <div class="tab-content active" id="researchTabFile">
+                  <div class="dropzone" id="researchDropzone">
+                    <span class="dropzone-icon">📄</span>
+                    <span class="dropzone-text" id="researchDropzoneText">Drag & drop file or browse</span>
+                    <span class="dropzone-hint">Supports .txt, .md, .pdf</span>
+                    <input type="file" id="researchFileInput" class="file-input" accept=".txt,.md,.csv,.json,.pdf">
+                  </div>
+                </div>
+
+                <!-- Text paste tab -->
+                <div class="tab-content" id="researchTabPaste">
+                  <textarea id="researchPasteText" class="paste-textarea" placeholder="Paste copy-pasted articles, research data or reference docs here..."></textarea>
+                </div>
+              </div>
+
+              <!-- Reference upload preview -->
+              <div class="reference-preview" id="researchFilePreview">
+                <div class="preview-info">
+                  <span>📎</span>
+                  <span class="preview-filename" id="researchFilename">doc.txt</span>
+                </div>
+                <button class="remove-file-btn" id="researchFileRemove" title="Remove reference">&times;</button>
+              </div>
+
+              <!-- Error Panel -->
+              <div class="error-panel" id="researchError"></div>
+
+              <!-- Special Vibrant Button -->
+              <button class="btn-generate" id="btnGenerateResearch">
+                <span class="spinner"></span>
+                <span class="btn-text">Generate Research</span>
+              </button>
+            </div>
+
+            <!-- Right Output Column -->
+            <div class="output-column">
+              <!-- Placeholder when empty -->
+              <div class="output-placeholder" id="researchPlaceholder">
+                <span class="placeholder-icon">📊</span>
+                <h3 class="placeholder-title">Awaiting Execution</h3>
+                <p class="placeholder-desc">Enter your target topic in the panel on the left and click Generate to run the analysis.</p>
+              </div>
+
+              <!-- Research Output Card (hidden by default) -->
+              <div class="output-section" id="researchOutput">
+                <div class="output-card-container" id="researchPrintArea">
+                  <div class="output-header-block">
+                    <div>
+                      <div class="output-report-label">Research Intelligence Dossier</div>
+                      <h2 class="output-report-title" id="researchReportTitle">Topic</h2>
+                    </div>
+                  </div>
+
+                  <div class="analysis-grid">
+                    <!-- Box 1: Key Insights -->
+                    <div class="analysis-box insights-box">
+                      <h3 class="box-header">🔑 KEY INSIGHTS</h3>
+                      <ul class="points-list" id="researchInsightsList"></ul>
+                    </div>
+
+                    <!-- Box 2: Risks -->
+                    <div class="analysis-box risks-box">
+                      <h3 class="box-header">⚠️ RISKS</h3>
+                      <ul class="points-list" id="researchRisksList"></ul>
+                    </div>
+
+                    <!-- Box 3: Opportunities -->
+                    <div class="analysis-box opportunities-box">
+                      <h3 class="box-header">💡 OPPORTUNITIES</h3>
+                      <ul class="points-list" id="researchOpportunitiesList"></ul>
+                    </div>
+
+                    <!-- Box 4: Final Recommendation (Full Width) -->
+                    <div class="analysis-box recommendation-box">
+                      <h3 class="box-header">📋 FINAL RECOMMENDATION</h3>
+                      <ul class="points-list" id="researchRecommendationList"></ul>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Export PDF button -->
+                <button class="btn-export" id="btnExportResearchPDF">
+                  <span>📥</span> Export PDF
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 2: COMPARE VIEW -->
+        <div class="view-compare" id="viewCompare">
+          <div class="page-grid">
+            
+            <!-- Left Control Panel -->
+            <div class="control-panel">
+              <div class="form-group">
+                <label for="compareTopic1" class="field-title">Topic 1</label>
+                <input type="text" id="compareTopic1" class="text-input" placeholder="e.g. React.js">
+              </div>
+              <div class="form-group">
+                <label for="compareTopic2" class="field-title">Topic 2</label>
+                <input type="text" id="compareTopic2" class="text-input" placeholder="e.g. Vue.js">
+              </div>
+
+              <!-- Drag & Drop Tabbed system -->
+              <div class="form-group">
+                <label class="field-title">Reference context (Optional)</label>
+                <div class="reference-header-tabs">
+                  <button class="ref-tab active" id="compareTabFileBtn" type="button">Upload File</button>
+                  <button class="ref-tab" id="compareTabPasteBtn" type="button">Paste Text</button>
+                </div>
+                
+                <!-- File upload tab -->
+                <div class="tab-content active" id="compareTabFile">
+                  <div class="dropzone" id="compareDropzone">
+                    <span class="dropzone-icon">📄</span>
+                    <span class="dropzone-text" id="compareDropzoneText">Drag & drop file or browse</span>
+                    <span class="dropzone-hint">Supports .txt, .md, .pdf</span>
+                    <input type="file" id="compareFileInput" class="file-input" accept=".txt,.md,.csv,.json,.pdf">
+                  </div>
+                </div>
+
+                <!-- Text paste tab -->
+                <div class="tab-content" id="compareTabPaste">
+                  <textarea id="comparePasteText" class="paste-textarea" placeholder="Paste copy-pasted articles, comparison tables, or reference docs here..."></textarea>
+                </div>
+              </div>
+
+              <!-- Reference upload preview -->
+              <div class="reference-preview" id="compareFilePreview">
+                <div class="preview-info">
+                  <span>📎</span>
+                  <span class="preview-filename" id="compareFilename">doc.txt</span>
+                </div>
+                <button class="remove-file-btn" id="compareFileRemove" title="Remove reference">&times;</button>
+              </div>
+
+              <!-- Error Panel -->
+              <div class="error-panel" id="compareError"></div>
+
+              <!-- Special Vibrant Button -->
+              <button class="btn-generate" id="btnGenerateCompare">
+                <span class="spinner"></span>
+                <span class="btn-text">Generate Research</span>
+              </button>
+            </div>
+
+            <!-- Right Output Column -->
+            <div class="output-column">
+              <!-- Placeholder when empty -->
+              <div class="output-placeholder" id="comparePlaceholder">
+                <span class="placeholder-icon">⚖️</span>
+                <h3 class="placeholder-title">Awaiting Execution</h3>
+                <p class="placeholder-desc">Enter your target topics in the panel on the left and click Generate to run the side-by-side comparison.</p>
+              </div>
+
+              <!-- Compare Output Card (hidden by default) -->
+              <div class="output-section" id="compareOutput">
+                <div class="output-card-container" id="comparePrintArea">
+                  <div class="output-header-block">
+                    <div>
+                      <div class="output-report-label">Comparative Analysis Dossier</div>
+                      <h2 class="output-report-title" id="compareReportTitle">Topic 1 VS Topic 2</h2>
+                    </div>
+                  </div>
+
+                  <!-- Beautiful Comparison Table in HTML -->
+                  <div class="comparison-table-wrapper">
+                    <table class="comparison-table" id="comparisonTable">
+                      <thead>
+                        <tr>
+                          <th>CRITERIA</th>
+                          <th id="compareTableHeadTopic1">TOPIC 1</th>
+                          <th id="compareTableHeadTopic2">TOPIC 2</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <!-- Row 1: Key Insights -->
+                        <tr>
+                          <td class="criteria-cell">🔑 KEY INSIGHTS</td>
+                          <td><ul class="table-points-list" id="compareTableInsights1"></ul></td>
+                          <td><ul class="table-points-list" id="compareTableInsights2"></ul></td>
+                        </tr>
+                        <!-- Row 2: Risks -->
+                        <tr>
+                          <td class="criteria-cell">⚠️ RISKS</td>
+                          <td><ul class="table-points-list" id="compareTableRisks1"></ul></td>
+                          <td><ul class="table-points-list" id="compareTableRisks2"></ul></td>
+                        </tr>
+                        <!-- Row 3: Opportunities -->
+                        <tr>
+                          <td class="criteria-cell">💡 OPPORTUNITIES</td>
+                          <td><ul class="table-points-list" id="compareTableOpps1"></ul></td>
+                          <td><ul class="table-points-list" id="compareTableOpps2"></ul></td>
+                        </tr>
+                        <!-- Row 4: Recommendation -->
+                        <tr>
+                          <td class="criteria-cell">📋 RECOMMENDATION</td>
+                          <td colspan="2">
+                            <ul class="table-points-list recommendation-list" id="compareTableRec"></ul>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Export PDF button -->
+                <button class="btn-export" id="btnExportComparePDF">
+                  <span>📥</span> Export PDF
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // ----------------------------------------------------
+    // CONSTANTS & STATE MANAGEMENT
+    // ----------------------------------------------------
+    const DEFAULT_MODEL = 'gemini-2.5-flash';
+    const FALLBACK_MODEL = 'gemini-1.5-flash';
+
+    // Application state
+    let state = {
+      activeView: 'home',
+      researchReferenceText: '',
+      researchReferenceName: '',
+      compareReferenceText: '',
+      compareReferenceName: '',
+      history: [],
+      activeHistoryId: null,
+      lastReportData: null
+    };
+
+    // DOM Cache
+    const DOM = {
+      menuToggle: document.getElementById('menuToggle'),
+      sidebar: document.getElementById('sidebar'),
+      logoTitle: document.getElementById('logoTitle'),
+      modeSwitcher: document.getElementById('modeSwitcher'),
+      modeSwitcherBtn: document.getElementById('modeSwitcherBtn'),
+      historyList: document.getElementById('historyList'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+
+      // Views
+      viewHome: document.getElementById('viewHome'),
+      viewResearch: document.getElementById('viewResearch'),
+      viewCompare: document.getElementById('viewCompare'),
+
+      // Page 1 Home
+      choiceResearch: document.getElementById('choiceResearch'),
+      choiceCompare: document.getElementById('choiceCompare'),
+
+      // Page 2 Research Control Elements
+      researchTopic: document.getElementById('researchTopic'),
+      researchDropzone: document.getElementById('researchDropzone'),
+      researchFileInput: document.getElementById('researchFileInput'),
+      researchFilePreview: document.getElementById('researchFilePreview'),
+      researchFilename: document.getElementById('researchFilename'),
+      researchFileRemove: document.getElementById('researchFileRemove'),
+      btnGenerateResearch: document.getElementById('btnGenerateResearch'),
+      researchPasteText: document.getElementById('researchPasteText'),
+      researchTabFileBtn: document.getElementById('researchTabFileBtn'),
+      researchTabPasteBtn: document.getElementById('researchTabPasteBtn'),
+      researchTabFile: document.getElementById('researchTabFile'),
+      researchTabPaste: document.getElementById('researchTabPaste'),
+
+      // Page 2 Research Output Elements
+      researchPlaceholder: document.getElementById('researchPlaceholder'),
+      researchOutput: document.getElementById('researchOutput'),
+      researchPrintArea: document.getElementById('researchPrintArea'),
+      researchReportTitle: document.getElementById('researchReportTitle'),
+      researchInsightsList: document.getElementById('researchInsightsList'),
+      researchRisksList: document.getElementById('researchRisksList'),
+      researchOpportunitiesList: document.getElementById('researchOpportunitiesList'),
+      researchRecommendationList: document.getElementById('researchRecommendationList'),
+      btnExportResearchPDF: document.getElementById('btnExportResearchPDF'),
+      researchError: document.getElementById('researchError'),
+
+      // Page 2 Compare Control Elements
+      compareTopic1: document.getElementById('compareTopic1'),
+      compareTopic2: document.getElementById('compareTopic2'),
+      compareDropzone: document.getElementById('compareDropzone'),
+      compareFileInput: document.getElementById('compareFileInput'),
+      compareFilePreview: document.getElementById('compareFilePreview'),
+      compareFilename: document.getElementById('compareFilename'),
+      compareFileRemove: document.getElementById('compareFileRemove'),
+      btnGenerateCompare: document.getElementById('btnGenerateCompare'),
+      comparePasteText: document.getElementById('comparePasteText'),
+      compareTabFileBtn: document.getElementById('compareTabFileBtn'),
+      compareTabPasteBtn: document.getElementById('compareTabPasteBtn'),
+      compareTabFile: document.getElementById('compareTabFile'),
+      compareTabPaste: document.getElementById('compareTabPaste'),
+
+      // Page 2 Compare Output Elements
+      comparePlaceholder: document.getElementById('comparePlaceholder'),
+      compareOutput: document.getElementById('compareOutput'),
+      compareReportTitle: document.getElementById('compareReportTitle'),
+      compareTableHeadTopic1: document.getElementById('compareTableHeadTopic1'),
+      compareTableHeadTopic2: document.getElementById('compareTableHeadTopic2'),
+      compareTableInsights1: document.getElementById('compareTableInsights1'),
+      compareTableInsights2: document.getElementById('compareTableInsights2'),
+      compareTableRisks1: document.getElementById('compareTableRisks1'),
+      compareTableRisks2: document.getElementById('compareTableRisks2'),
+      compareTableOpps1: document.getElementById('compareTableOpps1'),
+      compareTableOpps2: document.getElementById('compareTableOpps2'),
+      compareTableRec: document.getElementById('compareTableRec'),
+      btnExportComparePDF: document.getElementById('btnExportComparePDF'),
+      compareError: document.getElementById('compareError')
+    };
+
+    // Initialize pdf.js
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    }
+
+    // ----------------------------------------------------
+    // INITIALIZATION & EVENT HANDLERS
+    // ----------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadHistory();
+      setupNavigation();
+      setupDragAndDrop();
+      setupGenerating();
+      setupPDFExport();
+      setupMobileSidebar();
+      setupTabs();
+    });
+
+    function getApiKey() {
+      return '';
+    }
+
+    // ----------------------------------------------------
+    // NAVIGATION LOGIC
+    // ----------------------------------------------------
+    function setupNavigation() {
+      DOM.logoTitle.addEventListener('click', () => navigateTo('home'));
+      DOM.choiceResearch.addEventListener('click', () => navigateTo('research'));
+      DOM.choiceCompare.addEventListener('click', () => navigateTo('compare'));
+
+      DOM.modeSwitcherBtn.addEventListener('click', () => {
+        if (state.activeView === 'research') {
+          navigateTo('compare');
+        } else if (state.activeView === 'compare') {
+          navigateTo('research');
+        }
+      });
+    }
+
+    function navigateTo(view) {
+      state.activeView = view;
+      
+      if (!state.activeHistoryId) {
+        document.querySelectorAll('.history-item').forEach(item => item.classList.remove('active'));
+      }
+
+      DOM.viewHome.style.display = 'none';
+      DOM.viewResearch.style.display = 'none';
+      DOM.viewCompare.style.display = 'none';
+      DOM.modeSwitcher.style.display = 'none';
+
+      DOM.researchError.style.display = 'none';
+      DOM.compareError.style.display = 'none';
+
+      if (view === 'home') {
+        DOM.viewHome.style.display = 'flex';
+        state.activeHistoryId = null;
+      } else if (view === 'research') {
+        DOM.viewResearch.style.display = 'block';
+        DOM.modeSwitcher.style.display = 'block';
+        DOM.modeSwitcherBtn.innerHTML = '<span>Compare</span> ➔';
+      } else if (view === 'compare') {
+        DOM.viewCompare.style.display = 'block';
+        DOM.modeSwitcher.style.display = 'block';
+        DOM.modeSwitcherBtn.innerHTML = '<span>Research</span> ➔';
+      }
+
+      DOM.sidebar.classList.remove('open');
+    }
+
+    function setupMobileSidebar() {
+      DOM.menuToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        DOM.sidebar.classList.toggle('open');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (window.innerWidth <= 768) {
+          if (!DOM.sidebar.contains(e.target) && e.target !== DOM.menuToggle) {
+            DOM.sidebar.classList.remove('open');
+          }
+        }
+      });
+    }
+
+    // ----------------------------------------------------
+    // TAB CONTROLS (FILE UPLOAD VS PASTE TEXT)
+    // ----------------------------------------------------
+    function setupTabs() {
+      DOM.researchTabFileBtn.addEventListener('click', () => toggleTab('research', 'file'));
+      DOM.researchTabPasteBtn.addEventListener('click', () => toggleTab('research', 'paste'));
+
+      DOM.compareTabFileBtn.addEventListener('click', () => toggleTab('compare', 'file'));
+      DOM.compareTabPasteBtn.addEventListener('click', () => toggleTab('compare', 'paste'));
+    }
+
+    function toggleTab(mode, type) {
+      if (mode === 'research') {
+        if (type === 'file') {
+          DOM.researchTabFileBtn.classList.add('active');
+          DOM.researchTabPasteBtn.classList.remove('active');
+          DOM.researchTabFile.classList.add('active');
+          DOM.researchTabPaste.classList.remove('active');
+        } else {
+          DOM.researchTabFileBtn.classList.remove('active');
+          DOM.researchTabPasteBtn.classList.add('active');
+          DOM.researchTabFile.classList.remove('active');
+          DOM.researchTabPaste.classList.add('active');
+        }
+      } else {
+        if (type === 'file') {
+          DOM.compareTabFileBtn.classList.add('active');
+          DOM.compareTabPasteBtn.classList.remove('active');
+          DOM.compareTabFile.classList.add('active');
+          DOM.compareTabPaste.classList.remove('active');
+        } else {
+          DOM.compareTabFileBtn.classList.remove('active');
+          DOM.compareTabPasteBtn.classList.add('active');
+          DOM.compareTabFile.classList.remove('active');
+          DOM.compareTabPaste.classList.add('active');
+        }
+      }
+    }
+
+    // ----------------------------------------------------
+    // FILE DRAG & DROP
+    // ----------------------------------------------------
+    function setupDragAndDrop() {
+      DOM.researchDropzone.addEventListener('click', () => DOM.researchFileInput.click());
+      DOM.researchFileInput.addEventListener('change', (e) => handleFileSelection(e.target.files[0], 'research'));
+      setupDragOverEvent(DOM.researchDropzone);
+      DOM.researchDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        DOM.researchDropzone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+          handleFileSelection(e.dataTransfer.files[0], 'research');
+        }
+      });
+      DOM.researchFileRemove.addEventListener('click', () => {
+        state.researchReferenceText = '';
+        state.researchReferenceName = '';
+        DOM.researchFilePreview.style.display = 'none';
+        DOM.researchDropzone.parentElement.style.display = 'block';
+        DOM.researchTabPasteBtn.disabled = false;
+      });
+
+      DOM.compareDropzone.addEventListener('click', () => DOM.compareFileInput.click());
+      DOM.compareFileInput.addEventListener('change', (e) => handleFileSelection(e.target.files[0], 'compare'));
+      setupDragOverEvent(DOM.compareDropzone);
+      DOM.compareDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        DOM.compareDropzone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+          handleFileSelection(e.dataTransfer.files[0], 'compare');
+        }
+      });
+      DOM.compareFileRemove.addEventListener('click', () => {
+        state.compareReferenceText = '';
+        state.compareReferenceName = '';
+        DOM.compareFilePreview.style.display = 'none';
+        DOM.compareDropzone.parentElement.style.display = 'block';
+        DOM.compareTabPasteBtn.disabled = false;
+      });
+    }
+
+    function setupDragOverEvent(element) {
+      element.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        element.classList.add('dragover');
+      });
+      element.addEventListener('dragleave', () => {
+        element.classList.remove('dragover');
+      });
+    }
+
+    async function handleFileSelection(file, mode) {
+      if (!file) return;
+
+      const previewContainer = mode === 'research' ? DOM.researchFilePreview : DOM.compareFilePreview;
+      const filenameElement = mode === 'research' ? DOM.researchFilename : DOM.compareFilename;
+      const fileTabContent = mode === 'research' ? DOM.researchTabFile : DOM.compareTabFile;
+      const pasteTabBtn = mode === 'research' ? DOM.researchTabPasteBtn : DOM.compareTabPasteBtn;
+
+      filenameElement.textContent = `${file.name} (loading...)`;
+      fileTabContent.style.display = 'none';
+      pasteTabBtn.disabled = true;
+      previewContainer.style.display = 'flex';
+
+      try {
+        let textContent = '';
+        if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+          textContent = await parsePDF(file);
+        } else {
+          textContent = await readTextFile(file);
+        }
+
+        if (mode === 'research') {
+          state.researchReferenceText = textContent;
+          state.researchReferenceName = file.name;
+          DOM.researchFilename.textContent = `${file.name} (${Math.round(textContent.length / 1024)} KB)`;
+        } else {
+          state.compareReferenceText = textContent;
+          state.compareReferenceName = file.name;
+          DOM.compareFilename.textContent = `${file.name} (${Math.round(textContent.length / 1024)} KB)`;
+        }
+      } catch (err) {
+        console.error('File parsing error:', err);
+        filenameElement.textContent = `Error reading: ${file.name}`;
+        if (mode === 'research') {
+          state.researchReferenceText = '';
+          state.researchReferenceName = '';
+        } else {
+          state.compareReferenceText = '';
+          state.compareReferenceName = '';
+        }
+      }
+    }
+
+    function readTextFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = (err) => reject(err);
+        reader.readAsText(file);
+      });
+    }
+
+    async function parsePDF(file) {
+      if (!window.pdfjsLib) {
+        throw new Error('PDF library is not loaded.');
+      }
+      const fileReader = new FileReader();
+      return new Promise((resolve, reject) => {
+        fileReader.onload = async function() {
+          try {
+            const typedarray = new Uint8Array(this.result);
+            const pdf = await pdfjsLib.getDocument({ data: typedarray }).promise;
+            let fullText = '';
+            const pageLimit = Math.min(pdf.numPages, 20);
+            for (let i = 1; i <= pageLimit; i++) {
+              const page = await pdf.getPage(i);
+              const textContent = await page.getTextContent();
+              const pageText = textContent.items.map(item => item.str).join(' ');
+              fullText += pageText + '\n';
+            }
+            resolve(fullText);
+          } catch (e) {
+            reject(e);
+          }
+        };
+        fileReader.onerror = (err) => reject(err);
+        fileReader.readAsArrayBuffer(file);
+      });
+    }
+
+    // ----------------------------------------------------
+    // API CALLS & GENERATE
+    // ----------------------------------------------------
+    function setupGenerating() {
+      DOM.btnGenerateResearch.addEventListener('click', () => runGeneration('research'));
+      DOM.btnGenerateCompare.addEventListener('click', () => runGeneration('compare'));
+    }
+
+    async function runGeneration(mode) {
+      const apiKey = getApiKey();
+
+      let promptText = '';
+      let title = '';
+
+      if (mode === 'research') {
+        const topic = DOM.researchTopic.value.trim();
+        if (!topic) {
+          displayError(mode, 'Topic Required', 'Please enter a topic to research.');
+          return;
+        }
+        title = topic;
+
+        promptText = `generate me a detailed research about the "${topic}" about keyinsights,risks,opportunities,final recommendation
+format: keyinsights,risks,opportunities,final recommendation(show in points)(maximum 5 points)`;
+        
+        const isPasteActive = DOM.researchTabPasteBtn.classList.contains('active');
+        const pastedVal = DOM.researchPasteText.value.trim();
+
+        if (isPasteActive && pastedVal) {
+          promptText += `\n\nUse the following reference text to inform the analysis:\n${pastedVal.substring(0, 30000)}`;
+        } else if (!isPasteActive && state.researchReferenceText) {
+          promptText += `\n\nUse the following reference text to inform the analysis:\n${state.researchReferenceText.substring(0, 30000)}`;
+        }
+      } else {
+        const t1 = DOM.compareTopic1.value.trim();
+        const t2 = DOM.compareTopic2.value.trim();
+        if (!t1 || !t2) {
+          displayError(mode, 'Topics Required', 'Please enter both Topic 1 and Topic 2.');
+          return;
+        }
+        title = `${t1} VS ${t2}`;
+
+        promptText = `generate me a comparison between ${t1} and ${t2} about keyinsights,risks,opportunities,final recommendation
+format: keyinsights,risks,opportunities,final recommendation(show in points)(maximum 5 points)`;
+
+        const isPasteActive = DOM.compareTabPasteBtn.classList.contains('active');
+        const pastedVal = DOM.comparePasteText.value.trim();
+
+        if (isPasteActive && pastedVal) {
+          promptText += `\n\nUse the following reference text to inform the comparison:\n${pastedVal.substring(0, 30000)}`;
+        } else if (!isPasteActive && state.compareReferenceText) {
+          promptText += `\n\nUse the following reference text to inform the comparison:\n${state.compareReferenceText.substring(0, 30000)}`;
+        }
+      }
+
+      setLoadingState(mode, true);
+      clearError(mode);
+
+      try {
+        const responseJson = await callGeminiAPI(apiKey, promptText, DEFAULT_MODEL, mode);
+        renderOutput(mode, title, responseJson);
+        saveToHistory(mode, title, responseJson);
+      } catch (error) {
+        console.error(error);
+        displayError(
+          mode, 
+          'Generation Failed', 
+          `Error details: "${error.message}"`,
+          [
+            'Switch or check the model constants inside index.html script tags.',
+            'Verify that Generative Language API is enabled in your Google Cloud Project.',
+            'Confirm if your key has billing/grant permission issues.'
+          ]
+        );
+      } finally {
+        setLoadingState(mode, false);
+      }
+    }
+
+    function setLoadingState(mode, isLoading) {
+      const btn = mode === 'research' ? DOM.btnGenerateResearch : DOM.btnGenerateCompare;
+      const btnText = btn.querySelector('.btn-text');
+      
+      if (isLoading) {
+        btn.disabled = true;
+        btnText.textContent = 'Analysing';
+      } else {
+        btn.disabled = false;
+        btnText.textContent = 'Generate Research';
+      }
+    }
+
+    function displayError(mode, title, mainMsg, suggestions = []) {
+      const panel = mode === 'research' ? DOM.researchError : DOM.compareError;
+      
+      let html = `
+        <div class="error-title">❌ ${title}</div>
+        <p>${mainMsg}</p>
+      `;
+
+      if (suggestions.length > 0) {
+        html += `<ul class="error-tips">`;
+        suggestions.forEach(tip => {
+          html += `<li>${tip}</li>`;
+        });
+        html += `</ul>`;
+      }
+
+      panel.innerHTML = html;
+      panel.style.display = 'block';
+    }
+
+    function clearError(mode) {
+      const panel = mode === 'research' ? DOM.researchError : DOM.compareError;
+      panel.style.display = 'none';
+      panel.innerHTML = '';
+    }
+
+    async function callGeminiAPI(apiKey, promptText, modelName, mode) {
+      const url = 'http://127.0.0.1:3000/api/gemini';
+      
+      let schema;
+      if (mode === 'research') {
+        schema = {
+          type: "OBJECT",
+          properties: {
+            keyInsights: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 key insights points." },
+            risks: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 risks points." },
+            opportunities: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 growth opportunities." },
+            finalRecommendation: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 recommendation points." }
+          },
+          required: ["keyInsights", "risks", "opportunities", "finalRecommendation"]
+        };
+      } else {
+        schema = {
+          type: "OBJECT",
+          properties: {
+            topic1Insights: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 insights specific to Topic 1." },
+            topic2Insights: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 insights specific to Topic 2." },
+            topic1Risks: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 risks specific to Topic 1." },
+            topic2Risks: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 risks specific to Topic 2." },
+            topic1Opportunities: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 growth opportunities for Topic 1." },
+            topic2Opportunities: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 growth opportunities for Topic 2." },
+            comparisonRecommendation: { type: "ARRAY", items: { type: "STRING" }, description: "Exactly 3 to 5 trade-offs and final recommendations comparing the two topics." }
+          },
+          required: [
+            "topic1Insights", "topic2Insights", 
+            "topic1Risks", "topic2Risks", 
+            "topic1Opportunities", "topic2Opportunities", 
+            "comparisonRecommendation"
+          ]
+        };
+      }
+
+      const payload = {
+        apiKey,
+        promptText,
+        modelName,
+        schema
+      };
+
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          if (modelName === DEFAULT_MODEL) {
+            console.warn("Gemini 2.5 Flash failed, attempting silent failover to Gemini 1.5 Flash...");
+            return await callFallbackGeminiAPI(apiKey, promptText, schema, FALLBACK_MODEL);
+          }
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `HTTP ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return parseGeminiJSONResponse(data);
+      } catch (err) {
+        throw err;
+      }
+    }
+
+    async function callFallbackGeminiAPI(apiKey, promptText, schema, fallbackModel) {
+      const url = 'http://127.0.0.1:3000/api/gemini';
+      const payload = {
+        promptText,
+        modelName: fallbackModel,
+        schema
+      };
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `HTTP ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      return parseGeminiJSONResponse(data);
+    }
+
+    function parseGeminiJSONResponse(data) {
+      if (!data.candidates || data.candidates.length === 0) {
+        throw new Error("Empty candidate response from model.");
+      }
+      const rawText = data.candidates[0].content.parts[0].text;
+      return JSON.parse(rawText);
+    }
+
+    function renderOutput(mode, title, data) {
+      // Save global parsed result for PDF Exporter
+      state.lastReportData = data;
+
+      if (mode === 'research') {
+        DOM.researchPlaceholder.style.display = 'none';
+        DOM.researchOutput.style.display = 'flex';
+
+        DOM.researchReportTitle.textContent = title;
+
+        populateHTMLList(DOM.researchInsightsList, data.keyInsights);
+        populateHTMLList(DOM.researchRisksList, data.risks);
+        populateHTMLList(DOM.researchOpportunitiesList, data.opportunities);
+        populateHTMLList(DOM.researchRecommendationList, data.finalRecommendation);
+        
+        DOM.researchOutput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        DOM.comparePlaceholder.style.display = 'none';
+        DOM.compareOutput.style.display = 'flex';
+
+        DOM.compareReportTitle.textContent = title;
+
+        // Extract Topics Names from title (Topic 1 VS Topic 2)
+        const parts = title.split(/\s+VS\s+/i);
+        const t1Name = parts[0] || 'Topic 1';
+        const t2Name = parts[1] || 'Topic 2';
+
+        DOM.compareTableHeadTopic1.textContent = t1Name.toUpperCase();
+        DOM.compareTableHeadTopic2.textContent = t2Name.toUpperCase();
+
+        // Render Comparison Table rows
+        populateHTMLList(DOM.compareTableInsights1, data.topic1Insights);
+        populateHTMLList(DOM.compareTableInsights2, data.topic2Insights);
+
+        populateHTMLList(DOM.compareTableRisks1, data.topic1Risks);
+        populateHTMLList(DOM.compareTableRisks2, data.topic2Risks);
+
+        populateHTMLList(DOM.compareTableOpps1, data.topic1Opportunities);
+        populateHTMLList(DOM.compareTableOpps2, data.topic2Opportunities);
+
+        populateHTMLList(DOM.compareTableRec, data.comparisonRecommendation);
+
+        DOM.compareOutput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function populateHTMLList(element, itemsArray) {
+      element.innerHTML = '';
+      if (!itemsArray || itemsArray.length === 0) {
+        element.innerHTML = '<li class="point-item">No points provided</li>';
+        return;
+      }
+      const listItems = itemsArray.slice(0, 5);
+      listItems.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'point-item';
+        li.textContent = item;
+        element.appendChild(li);
+      });
+    }
+
+    // ----------------------------------------------------
+    // HISTORY STORAGE & ACTIONS
+    // ----------------------------------------------------
+    function saveToHistory(mode, title, responseJson) {
+      const isPasteActive = mode === 'research' ? DOM.researchTabPasteBtn.classList.contains('active') : DOM.compareTabPasteBtn.classList.contains('active');
+      const pastedText = mode === 'research' ? DOM.researchPasteText.value : DOM.comparePasteText.value;
+      
+      const historyItem = {
+        id: Date.now().toString(),
+        mode: mode,
+        title: title,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        data: responseJson,
+        inputs: {
+          researchTopic: DOM.researchTopic.value,
+          compareTopic1: DOM.compareTopic1.value,
+          compareTopic2: DOM.compareTopic2.value,
+          pastedText: isPasteActive ? pastedText : ''
+        }
+      };
+
+      state.history.unshift(historyItem);
+      state.activeHistoryId = historyItem.id;
+      localStorage.setItem('ai_research_history_v6', JSON.stringify(state.history));
+      renderHistoryList();
+    }
+
+    function loadHistory() {
+      const stored = localStorage.getItem('ai_research_history_v6');
+      if (stored) {
+        try {
+          state.history = JSON.parse(stored);
+          renderHistoryList();
+        } catch (e) {
+          console.error(e);
+          state.history = [];
+        }
+      }
+    }
+
+    function renderHistoryList() {
+      DOM.historyList.innerHTML = '';
+
+      if (state.history.length === 0) {
+        DOM.historyList.innerHTML = '<div class="history-empty">No previous research</div>';
+        return;
+      }
+
+      state.history.forEach(item => {
+        const div = document.createElement('div');
+        div.className = `history-item ${state.activeHistoryId === item.id ? 'active' : ''}`;
+
+        div.innerHTML = `
+          <div class="history-meta">
+            <span class="history-badge ${item.mode}">${item.mode}</span>
+            <span class="history-time">${item.timestamp}</span>
+          </div>
+          <div class="history-title" title="${item.title}">${item.title}</div>
+        `;
+
+        div.addEventListener('click', () => loadHistoryItem(item));
+        DOM.historyList.appendChild(div);
+      });
+    }
+
+    function loadHistoryItem(item) {
+      state.activeHistoryId = item.id;
+      
+      document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+      renderHistoryList();
+
+      navigateTo(item.mode);
+
+      if (item.mode === 'research') {
+        DOM.researchTopic.value = item.inputs.researchTopic || item.title;
+        if (item.inputs.pastedText) {
+          DOM.researchPasteText.value = item.inputs.pastedText;
+          toggleTab('research', 'paste');
+        } else {
+          DOM.researchPasteText.value = '';
+          toggleTab('research', 'file');
+        }
+        state.researchReferenceText = '';
+        DOM.researchFilePreview.style.display = 'none';
+        DOM.researchTabFile.style.display = 'block';
+        DOM.researchTabPasteBtn.disabled = false;
+      } else {
+        DOM.compareTopic1.value = item.inputs.compareTopic1 || '';
+        DOM.compareTopic2.value = item.inputs.compareTopic2 || '';
+        if (item.inputs.pastedText) {
+          DOM.comparePasteText.value = item.inputs.pastedText;
+          toggleTab('compare', 'paste');
+        } else {
+          DOM.comparePasteText.value = '';
+          toggleTab('compare', 'file');
+        }
+        state.compareReferenceText = '';
+        DOM.compareFilePreview.style.display = 'none';
+        DOM.compareTabFile.style.display = 'block';
+        DOM.compareTabPasteBtn.disabled = false;
+      }
+
+      renderOutput(item.mode, item.title, item.data);
+    }
+
+    DOM.clearHistoryBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to clear all research history?')) {
+        state.history = [];
+        state.activeHistoryId = null;
+        localStorage.removeItem('ai_research_history_v6');
+        renderHistoryList();
+        navigateTo('home');
+      }
+    });
+
+    // ----------------------------------------------------
+    // PROFESSIONAL VECTOR-TEXT PDF EXPORTS (jsPDF)
+    // ----------------------------------------------------
+    function setupPDFExport() {
+      DOM.btnExportResearchPDF.addEventListener('click', () => exportVectorPDF('research'));
+      DOM.btnExportComparePDF.addEventListener('click', () => exportVectorPDF('compare'));
+    }
+
+    function exportVectorPDF(mode) {
+      const data = state.lastReportData;
+      if (!data) {
+        alert("No report data available to export. Please generate a report first.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      
+      const pageHeight = 297;
+      const margin = 15;
+      let currentY = 20;
+
+      // Helper to handle pagination dynamically
+      function handlePageBreak(heightNeeded) {
+        if (currentY + heightNeeded > pageHeight - margin) {
+          doc.addPage();
+          currentY = margin + 10;
+          
+          doc.setFont('Helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(156, 163, 175);
+          doc.text("AI-RESEARCH ASSISSTANT DOSSIER", margin, margin);
+          doc.setDrawColor(243, 244, 246);
+          doc.setLineWidth(0.2);
+          doc.line(margin, margin + 2, 195, margin + 2);
+        }
+      }
+
+      // Draw Main Banner Header
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.setTextColor(139, 92, 246); // Purple
+      doc.text("AI-RESEARCH ASSISSTANT", 15, currentY);
+      
+      doc.setFontSize(9);
+      doc.setTextColor(107, 114, 128); // Grey
+      doc.text(`DATE GENERATED: ${new Date().toLocaleDateString()} | STATUS: CONFIDENTIAL`, 15, currentY + 6);
+      
+      doc.setDrawColor(229, 231, 235);
+      doc.setLineWidth(0.4);
+      doc.line(15, currentY + 9, 195, currentY + 9);
+      
+      currentY += 17;
+
+      if (mode === 'research') {
+        const topic = DOM.researchReportTitle.textContent;
+
+        // Title of the Topic
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(31, 41, 55);
+        doc.text(`TOPIC INTELLIGENCE DOSSIER: ${topic.toUpperCase()}`, 15, currentY);
+        currentY += 12;
+
+        // Draw the 4 analytical lists directly
+        drawDossierSection(doc, "Key Insights", data.keyInsights, [139, 92, 246], handlePageBreak, () => currentY, (val) => currentY = val);
+        drawDossierSection(doc, "Identified Risks", data.risks, [239, 68, 68], handlePageBreak, () => currentY, (val) => currentY = val);
+        drawDossierSection(doc, "Market Opportunities", data.opportunities, [16, 185, 129], handlePageBreak, () => currentY, (val) => currentY = val);
+        drawDossierSection(doc, "Strategic Recommendations", data.finalRecommendation, [217, 70, 239], handlePageBreak, () => currentY, (val) => currentY = val);
+
+        doc.save(`${topic.trim().replace(/[^a-z0-9]/gi, '_').toLowerCase()}_report.pdf`);
+      } else {
+        const title = DOM.compareReportTitle.textContent;
+        const parts = title.split(/\s+VS\s+/i);
+        const t1Name = parts[0] || 'Topic 1';
+        const t2Name = parts[1] || 'Topic 2';
+
+        // Title of the Comparison
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(31, 41, 55);
+        doc.text(`COMPARATIVE PORTFOLIO MATRIX: ${t1Name.toUpperCase()} VS ${t2Name.toUpperCase()}`, 15, currentY);
+        currentY += 12;
+
+        // Draw Comparison Table (Vector text)
+        handlePageBreak(12);
+        doc.setFillColor(17, 24, 39); // Slate-black header
+        doc.rect(15, currentY, 180, 10, 'F');
+        
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text("CRITERIA", 15 + 3, currentY + 6.5);
+        doc.text(t1Name.toUpperCase(), 55 + 3, currentY + 6.5);
+        doc.text(t2Name.toUpperCase(), 125 + 3, currentY + 6.5);
+        currentY += 10;
+
+        // Helper to draw cells
+        function drawTableRow(critLabel, val1, val2) {
+          const v1Str = Array.isArray(val1) ? val1.map(i => `• ${i}`).join('\n') : val1;
+          const v2Str = Array.isArray(val2) ? val2.map(i => `• ${i}`).join('\n') : val2;
+
+          const cLines = doc.splitTextToSize(critLabel, 35);
+          const t1Lines = doc.splitTextToSize(v1Str, 64);
+          const t2Lines = doc.splitTextToSize(v2Str, 64);
+
+          const lHeight = 4.5;
+          const pad = 5;
+          const maxL = Math.max(cLines.length, t1Lines.length, t2Lines.length);
+          const rHeight = maxL * lHeight + pad * 2;
+
+          handlePageBreak(rHeight);
+
+          // Crit cell Background
+          doc.setFillColor(249, 250, 251);
+          doc.rect(15, currentY, 40, rHeight, 'F');
+
+          // Text writing
+          doc.setFont('Helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(31, 41, 55);
+          cLines.forEach((l, i) => doc.text(l, 15 + 3, currentY + pad + (i * lHeight) + 1.5));
+
+          doc.setFont('Helvetica', 'normal');
+          t1Lines.forEach((l, i) => {
+            if (l.trim().startsWith('•')) {
+              doc.setFont('Helvetica', 'bold');
+              doc.text("•", 55 + 3, currentY + pad + (i * lHeight) + 1.5);
+              doc.setFont('Helvetica', 'normal');
+              doc.text(l.substring(2), 55 + 6, currentY + pad + (i * lHeight) + 1.5);
+            } else {
+              doc.text(l, 55 + 3, currentY + pad + (i * lHeight) + 1.5);
+            }
+          });
+
+          t2Lines.forEach((l, i) => {
+            if (l.trim().startsWith('•')) {
+              doc.setFont('Helvetica', 'bold');
+              doc.text("•", 125 + 3, currentY + pad + (i * lHeight) + 1.5);
+              doc.setFont('Helvetica', 'normal');
+              doc.text(l.substring(2), 125 + 6, currentY + pad + (i * lHeight) + 1.5);
+            } else {
+              doc.text(l, 125 + 3, currentY + pad + (i * lHeight) + 1.5);
+            }
+          });
+
+          // Draw grid lines
+          doc.setDrawColor(229, 231, 235);
+          doc.setLineWidth(0.2);
+          doc.rect(15, currentY, 40, rHeight);
+          doc.rect(55, currentY, 70, rHeight);
+          doc.rect(125, currentY, 70, rHeight);
+
+          currentY += rHeight;
+        }
+
+        // Draw insights, risks, opps (No Score Row!)
+        drawTableRow("KEY INSIGHTS", data.topic1Insights, data.topic2Insights);
+        drawTableRow("IDENTIFIED RISKS", data.topic1Risks, data.topic2Risks);
+        drawTableRow("GROWTH OPPS", data.topic1Opportunities, data.topic2Opportunities);
+
+        // Draw merged recommendation row
+        const recStr = data.comparisonRecommendation.map(i => `• ${i}`).join('\n');
+        const cLines = doc.splitTextToSize("RECOMMENDATION", 35);
+        const recLines = doc.splitTextToSize(recStr, 134);
+        
+        const lHeight = 4.5;
+        const pad = 5;
+        const maxL = Math.max(cLines.length, recLines.length);
+        const rHeight = maxL * lHeight + pad * 2;
+
+        handlePageBreak(rHeight);
+
+        doc.setFillColor(249, 250, 251);
+        doc.rect(15, currentY, 40, rHeight, 'F');
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(31, 41, 55);
+        cLines.forEach((l, i) => doc.text(l, 15 + 3, currentY + pad + (i * lHeight) + 1.5));
+
+        doc.setFont('Helvetica', 'normal');
+        recLines.forEach((l, i) => {
+          if (l.trim().startsWith('•')) {
+            doc.setFont('Helvetica', 'bold');
+            doc.text("•", 55 + 3, currentY + pad + (i * lHeight) + 1.5);
+            doc.setFont('Helvetica', 'normal');
+            doc.text(l.substring(2), 55 + 6, currentY + pad + (i * lHeight) + 1.5);
+          } else {
+            doc.text(l, 55 + 3, currentY + pad + (i * lHeight) + 1.5);
+          }
+        });
+
+        doc.setDrawColor(229, 231, 235);
+        doc.setLineWidth(0.2);
+        doc.rect(15, currentY, 40, rHeight);
+        doc.rect(55, currentY, 140, rHeight);
+
+        currentY += rHeight;
+
+        doc.save(`${t1Name.trim().toLowerCase()}_vs_${t2Name.trim().toLowerCase()}_matrix.pdf`);
+      }
+    }
+
+    function drawDossierSection(doc, title, items, colorRGB, handlePageBreak, getY, setY) {
+      let wrappedItems = [];
+      let totalHeight = 10;
+      
+      items.slice(0, 5).forEach(item => {
+        const lines = doc.splitTextToSize(`• ${item}`, 174);
+        wrappedItems.push(lines);
+        totalHeight += lines.length * 4.5 + 2;
+      });
+
+      handlePageBreak(totalHeight + 10);
+      let currentY = getY();
+
+      // Section Header Title
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(colorRGB[0], colorRGB[1], colorRGB[2]);
+      doc.text(title.toUpperCase(), 15, currentY);
+      currentY += 3.5;
+
+      // Section Header Line Accent
+      doc.setDrawColor(colorRGB[0], colorRGB[1], colorRGB[2]);
+      doc.setLineWidth(0.3);
+      doc.line(15, currentY, 195, currentY);
+      currentY += 6;
+
+      // Section Body Items
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(55, 65, 81);
+      
+      wrappedItems.forEach(lines => {
+        lines.forEach((line, idx) => {
+          if (idx === 0) {
+            doc.setFont('Helvetica', 'bold');
+            doc.text("•", 15, currentY);
+            doc.setFont('Helvetica', 'normal');
+            doc.text(line.substring(2), 19, currentY);
+          } else {
+            doc.text(line, 19, currentY);
+          }
+          currentY += 4.5;
+        });
+        currentY += 2;
+      });
+
+      currentY += 5;
+      setY(currentY);
+    }
+  </script>
+</body>
+</html>
